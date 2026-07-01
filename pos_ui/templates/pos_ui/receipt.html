@@ -1,0 +1,202 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Fiş #{{ order.id }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#232019;
+    --line:#C9C1B0;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:#E9E4D8;
+    font-family:'IBM Plex Mono', monospace;
+    color:var(--ink);
+    display:flex;
+    justify-content:center;
+    padding:32px 12px;
+  }
+  .receipt{
+    width:300px;
+    background:#fff;
+    padding:22px 20px 26px;
+    box-shadow:0 4px 24px rgba(0,0,0,.12);
+    position:relative;
+  }
+  /* fiş kağıdının dişli/kesik alt kenar hissi */
+  .receipt::after{
+    content:"";
+    position:absolute;
+    left:0; right:0; bottom:-10px;
+    height:20px;
+    background:
+      linear-gradient(-45deg, #fff 8px, transparent 0),
+      linear-gradient(45deg, #fff 8px, transparent 0);
+    background-size:16px 20px;
+    background-position:0 0, 0 0;
+    background-repeat:repeat-x;
+    filter:drop-shadow(0 2px 2px rgba(0,0,0,.06));
+  }
+  .shop{
+    text-align:center;
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:18px;
+    letter-spacing:.02em;
+  }
+  .shop-sub{
+    text-align:center;
+    font-size:11px;
+    color:#8B8377;
+    margin-top:2px;
+  }
+  .divider{
+    border:none;
+    border-top:1px dashed var(--line);
+    margin:16px 0;
+  }
+  .meta{
+    font-size:12px;
+    display:flex;
+    justify-content:space-between;
+    margin-bottom:4px;
+    color:#4A443B;
+  }
+  .items{
+    margin-top:14px;
+  }
+  .item{
+    display:flex;
+    justify-content:space-between;
+    font-size:13px;
+    padding:6px 0;
+  }
+  .item .name{
+    flex:1;
+    padding-right:8px;
+  }
+  .item .qty{
+    color:#8B8377;
+    font-size:11px;
+    display:block;
+  }
+  .total-row{
+    display:flex;
+    justify-content:space-between;
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:19px;
+    margin-top:10px;
+  }
+  .method-row{
+    font-size:12px;
+    color:#4A443B;
+    display:flex;
+    justify-content:space-between;
+    margin-top:6px;
+  }
+  .thanks{
+    text-align:center;
+    font-size:12px;
+    color:#8B8377;
+    margin-top:22px;
+    letter-spacing:.03em;
+  }
+  .status-flag{
+    text-align:center;
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    margin-top:10px;
+    color:#B0483A;
+  }
+
+  .actions{
+    width:300px;
+    margin-top:16px;
+    display:flex;
+    gap:8px;
+  }
+  .actions button{
+    flex:1;
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size:13px;
+    padding:12px;
+    border-radius:8px;
+    border:1px solid var(--line);
+    background:#fff;
+    cursor:pointer;
+  }
+  .actions .primary{
+    background:var(--ink);
+    color:#fff;
+    border-color:var(--ink);
+  }
+
+  @media print{
+    body{ background:#fff; padding:0; }
+    .receipt{ box-shadow:none; width:auto; }
+    .receipt::after{ display:none; }
+    .actions{ display:none; }
+  }
+</style>
+</head>
+<body>
+
+<div>
+  <div class="receipt">
+    <div class="shop">KASA</div>
+    <div class="shop-sub">web pos &middot; {{ order.created_at|date:"d.m.Y H:i" }}</div>
+
+    <hr class="divider">
+
+    <div class="meta"><span>Fiş No</span><span>#{{ order.id }}</span></div>
+    <div class="meta"><span>Masa</span><span>{{ order.table.name|default:"—" }}</span></div>
+    {% if order.cashier %}<div class="meta"><span>Kasiyer</span><span>{{ order.cashier.username }}</span></div>{% endif %}
+
+    <div class="items">
+      {% for item in order.items.all %}
+      <div class="item">
+        <div class="name">{{ item.product.name }}<span class="qty">{{ item.quantity }} × {{ item.unit_price }} ₺</span></div>
+        <div>{{ item.subtotal }} ₺</div>
+      </div>
+      {% empty %}
+      <div class="item"><div class="name">Kalem yok</div></div>
+      {% endfor %}
+    </div>
+
+    <hr class="divider">
+
+    <div class="total-row"><span>TOPLAM</span><span>{{ order.total }} ₺</span></div>
+
+    {% if order.payment %}
+    <div class="method-row"><span>Ödeme</span><span>{{ order.payment.get_method_display }}</span></div>
+    {% else %}
+    <div class="status-flag">ödeme bekleniyor</div>
+    {% endif %}
+
+    <div class="thanks">teşekkür ederiz</div>
+  </div>
+
+  <div class="actions">
+    <button onclick="window.close()">Kapat</button>
+    <button class="primary" onclick="window.print()">Yazdır</button>
+  </div>
+</div>
+
+<script>
+  // Sayfa açılır açılmaz yazdırma penceresini otomatik tetikle
+  window.addEventListener('load', () => {
+    setTimeout(() => window.print(), 300);
+  });
+</script>
+
+</body>
+</html>
